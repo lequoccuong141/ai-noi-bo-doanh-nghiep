@@ -29,7 +29,7 @@ fi
 VENV_PY=".venv/bin/python"
 
 # 3. Cài thư viện lần đầu
-if ! "$VENV_PY" -c "import fastapi, uvicorn, torch, transformers, pypdf" >/dev/null 2>&1; then
+if ! "$VENV_PY" -c "import importlib.util, sys; mods=['fastapi','uvicorn','torch','transformers','pypdf']; sys.exit(0 if all(importlib.util.find_spec(m) for m in mods) else 1)" >/dev/null 2>&1; then
   echo "[2/3] Lan chay dau tien: dang cai dat thu vien can thiet..."
   "$VENV_PY" -m pip install --upgrade pip
 
