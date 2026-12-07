@@ -1,0 +1,65 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    container_name: company_ai_qdrant
+    restart: unless-stopped
+    # Không mở cổng ra mạng ngoài; chỉ các container trong mạng nội bộ `internal_net` truy cập được
+    expose:
+      - "6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    networks:
+      - internal_net
+
+  ai-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Mặc định build bản CPU; với máy chủ có GPU NVIDIA, dùng docker-compose.gpu.yml
+        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cpu}
+    container_name: company_ai_backend
+    restart: unless-stopped
+    depends_on:
+      - qdrant
+    # CHỈ lắng nghe trên IP LAN/VPN chỉ định (mặc định 127.0.0.1 để không lộ ra Internet)
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${APP_PORT:-8000}:8000"
+    environment:
+      MODELS_DIR: /app/models
+      DOCS_DIR: /app/data/docs
+      OFFLINE_MODE: ${OFFLINE_MODE:-true}
+      LLM_MODEL_ID: ${LLM_MODEL_ID:-Qwen/Qwen2.5-1.5B-Instruct}
+      LLM_DEVICE: ${LLM_DEVICE:-auto}
+      LLM_MAX_NEW_TOKENS: ${LLM_MAX_NEW_TOKENS:-512}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.1}
+      EMBED_MODEL_ID: ${EMBED_MODEL_ID:-intfloat/multilingual-e5-small}
+      EMBED_DEVICE: ${EMBED_DEVICE:-cpu}
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-company_docs}
+      RAG_TOP_K: ${RAG_TOP_K:-3}
+      RAG_SCORE_THRESHOLD: ${RAG_SCORE_THRESHOLD:-0.855}
+      DATABASE_URL: sqlite:////app/data/app.db
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Can khai bao JWT_SECRET_KEY manh trong .env}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-480}
+      DEMO_MODE: ${DEMO_MODE:-false}
+      INIT_ADMIN_PASSWORD: ${INIT_ADMIN_PASSWORD:-}
+      LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-5}
+      LOGIN_LOCKOUT_SECONDS: ${LOGIN_LOCKOUT_SECONDS:-900}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
+      MAX_CONCURRENT_LLM_REQUESTS: ${MAX_CONCURRENT_LLM_REQUESTS:-1}
+      MAX_QUEUE_SIZE: ${MAX_QUEUE_SIZE:-20}
+    volumes:
+      # Gắn thư mục model đã tải sẵn để chạy 100% offline không cần Internet
+      - ./models:/app/models:ro
+      # Gắn tài liệu nội bộ và file SQLite
+      - ./data:/app/data
+    networks:
+      - internal_net
+
+volumes:
+  qdrant_storage:
+
+networks:
+  internal_net:
+    driver: bridge

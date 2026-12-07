@@ -1,0 +1,135 @@
+name: CI & Security Audit
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    # Quét bảo mật định kỳ hàng tuần (Thứ Hai, 02:00 UTC)
+    - cron: "0 2 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  syntax-and-security-audit:
+    name: Syntax, Hygiene & Bandit SAST
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify no sensitive files are tracked in Git
+        run: |
+          FORBIDDEN=$(git ls-files | grep -E '(^\.env$|\.env\.|data/app\.db$|\.sqlite3$|\.key$|\.pem$|\.crt$|^models/|^backups/)' | grep -v '^\.env\.example$' || true)
+          if [ -n "$FORBIDDEN" ]; then
+            echo "ERROR: Sensitive or runtime files found tracked in Git:"
+            echo "$FORBIDDEN"
+            exit 1
+          fi
+          echo "OK: No sensitive/runtime files tracked."
+
+      - name: Verify Python syntax
+        run: |
+          python -m py_compile launcher.py app/*.py scripts/*.py
+
+      - name: Verify static UI has zero external CDN/tracker links
+        run: |
+          if grep -E -i '(https?://|//cdn\.|googleapis\.com|cloudflare\.com|unpkg\.com|jsdelivr\.net)' app/static/index.html; then
+            echo "ERROR: External URL/CDN reference found in app/static/index.html (must stay 100% offline)."
+            exit 1
+          fi
+          echo "OK: Static UI is 100% offline-ready."
+
+      - name: Install Bandit SAST
+        run: |
+          python -m pip install --upgrade pip
+          pip install bandit
+
+      - name: Run Bandit security scan (medium/high severity)
+        run: |
+          bandit -r app launcher.py -ll -s B101,B404,B603
+
+  secret-scan:
+    name: Secret Leak Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  offline-auth-and-launcher-tests:
+    name: Lightweight Auth & Launcher Smoke Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lightweight test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install python-dotenv pydantic fastapi httpx pypdf python-docx
+
+      - name: Run auth, RBAC loader & launcher smoke tests
+        run: |
+          python - <<'EOF'
+          import tempfile
+          from pathlib import Path
+          import launcher
+          from app.auth import (
+              hash_password,
+              verify_password,
+              create_access_token,
+              decode_access_token,
+              validate_password_strength,
+              is_weak_jwt_secret,
+          )
+          from app.document_loader import DEFAULT_DEPARTMENT_ROLES
+
+          # 1. Password hashing & verification
+          hashed = hash_password("StrongPass123")
+          assert verify_password("StrongPass123", hashed)
+          assert not verify_password("WrongPass123", hashed)
+
+          # 2. Password strength policy
+          assert validate_password_strength("weak") is not None
+          assert validate_password_strength("StrongPass1") is None
+
+          # 3. Weak JWT detection & JWT roundtrip
+          assert is_weak_jwt_secret("change-this-to-a-long-random-secret-at-least-32-chars")
+          token = create_access_token({"sub": "1", "username": "admin", "roles": ["admin"]})
+          payload = decode_access_token(token)
+          assert payload is not None
+          assert payload["sub"] == "1"
+          assert payload["username"] == "admin"
+
+          # 4. RBAC fail-closed mapping check
+          assert "employee" not in DEFAULT_DEPARTMENT_ROLES["hr"]
+          assert "employee" not in DEFAULT_DEPARTMENT_ROLES["finance"]
+          assert "employee" not in DEFAULT_DEPARTMENT_ROLES["it"]
+          assert "admin" in DEFAULT_DEPARTMENT_ROLES["management"]
+
+          # 5. Launcher free-port check
+          port = launcher.find_free_port("127.0.0.1", 18000)
+          assert 18000 <= port < 18020
+
+          print("ALL LIGHTWEIGHT SECURITY & LAUNCHER TESTS PASSED!")
+          EOF

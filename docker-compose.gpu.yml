@@ -1,0 +1,18 @@
+# File ghi đè dành cho máy chủ Linux có GPU NVIDIA (NVIDIA Container Toolkit)
+# Chạy: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+services:
+  ai-backend:
+    build:
+      args:
+        TORCH_INDEX_URL: https://download.pytorch.org/whl/cu126
+    environment:
+      LLM_DEVICE: cuda
+      # Máy chủ có GPU >= 16GB VRAM có thể đổi sang Qwen/Qwen2.5-7B-Instruct trong .env
+      MAX_CONCURRENT_LLM_REQUESTS: ${MAX_CONCURRENT_LLM_REQUESTS:-2}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

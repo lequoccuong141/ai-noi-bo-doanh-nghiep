@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trợ lý AI Nội bộ Doanh nghiệp</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111c33;
+      --panel-2: #172542;
+      --border: #253659;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #2563eb;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+    }
+    button {
+      cursor: pointer;
+      font: inherit;
+      border: none;
+      border-radius: 8px;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    input, textarea {
+      font: inherit;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+
+    /* Login View */
+    #login-view {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      padding: 20px;
+      background: radial-gradient(circle at top, #172a4f 0%, #0b1224 65%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .login-card h1 { margin: 0 0 6px; font-size: 22px; }
+    .login-card .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; line-height: 1.5; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .field input { width: 100%; padding: 10px 12px; }
+    .btn-primary {
+      width: 100%;
+      padding: 11px 14px;
+      background: linear-gradient(135deg, var(--accent-2), #0284c7);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .error-box {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .demo-section {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .demo-section .label { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .demo-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .demo-btn {
+      padding: 6px 10px;
+      font-size: 12px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .demo-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Main App Layout */
+    #app-view { display: none; height: 100vh; grid-template-columns: 300px 1fr; }
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .brand {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand-title { font-weight: 700; font-size: 15px; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .user-box {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(23, 37, 66, 0.55);
+      font-size: 13px;
+    }
+    .user-name { font-weight: 600; margin-bottom: 4px; }
+    .role-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .role-tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .sidebar-actions { padding: 12px 16px; display: flex; gap: 8px; }
+    .btn-secondary {
+      padding: 8px 11px;
+      font-size: 13px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .section-head {
+      padding: 8px 16px 4px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .conv-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 10px 10px;
+    }
+    .conv-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+    .conv-item:hover { background: var(--panel-2); }
+    .conv-item.active { background: rgba(37, 99, 235, 0.28); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .conv-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .conv-del {
+      background: transparent;
+      color: var(--muted);
+      padding: 2px 6px;
+      font-size: 12px;
+    }
+    .conv-del:hover { color: var(--danger); }
+
+    .docs-box {
+      max-height: 170px;
+      overflow-y: auto;
+      border-top: 1px solid var(--border);
+      padding: 8px 14px 12px;
+      font-size: 12px;
+    }
+    .doc-item {
+      padding: 4px 0;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .doc-dept {
+      font-size: 10px;
+      text-transform: uppercase;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--panel-2);
+      color: var(--accent);
+    }
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Main Chat Area */
+    .main {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .topbar {
+      padding: 13px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(17, 28, 51, 0.8);
+      font-size: 13px;
+    }
+    .status-line { color: var(--muted); display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .empty-state {
+      max-width: 680px;
+      margin: 40px auto;
+      text-align: center;
+    }
+    .empty-state h2 { margin: 0 0 8px; font-size: 20px; }
+    .empty-state p { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+    .suggestions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; text-align: left; }
+    .suggestion-btn {
+      padding: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.4;
+      text-align: left;
+    }
+    .suggestion-btn:hover { border-color: var(--accent); background: var(--panel-2); }
+
+    .msg { max-width: 820px; width: fit-content; }
+    .msg.user { align-self: flex-end; }
+    .msg.assistant { align-self: flex-start; width: 100%; }
+    .bubble {
+      padding: 13px 16px;
+      border-radius: var(--radius);
+      line-height: 1.6;
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user .bubble {
+      background: linear-gradient(135deg, #1d4ed8, #0369a1);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.assistant .bubble {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .bubble p { margin: 0 0 8px; }
+    .bubble p:last-child { margin-bottom: 0; }
+    .bubble ul, .bubble ol { margin: 6px 0 8px 20px; padding: 0; }
+    .bubble li { margin-bottom: 4px; }
+    .bubble code {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 13px;
+      color: #7dd3fc;
+    }
+    .bubble pre {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      margin: 8px 0;
+    }
+    .bubble pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: #e2e8f0;
+    }
+    .cite-pill {
+      display: inline-block;
+      padding: 0 6px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Hiệu ứng Loading + Con trỏ gõ chữ kiểu ChatGPT */
+    .thinking-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .thinking-orb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+      animation: orbPulse 1.2s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    .thinking-text {
+      background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 50%, #94a3b8 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: textShimmer 1.8s linear infinite;
+      font-weight: 500;
+    }
+    .typing-dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .typing-dots span {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: dotBounce 1.2s infinite ease-in-out;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.36s; }
+    .typing-cursor {
+      display: inline-block;
+      width: 8px;
+      height: 16px;
+      margin-left: 2px;
+      vertical-align: text-bottom;
+      border-radius: 2px;
+      background: var(--accent);
+      animation: cursorBlink 0.75s steps(2, start) infinite;
+    }
+    @keyframes orbPulse {
+      0%, 100% { transform: scale(0.82); opacity: 0.55; }
+      50% { transform: scale(1.18); opacity: 1; }
+    }
+    @keyframes textShimmer {
+      0% { background-position: 200% center; }
+      100% { background-position: -200% center; }
+    }
+    @keyframes dotBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+    @keyframes cursorBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .btn-stop {
+      padding: 12px 18px;
+      background: rgba(239, 68, 68, 0.2);
+      color: #fecaca;
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      font-weight: 600;
+      min-width: 96px;
+    }
+    .btn-stop:hover { background: rgba(239, 68, 68, 0.32); }
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .fb-btn {
+      padding: 3px 9px;
+      font-size: 12px;
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .fb-btn.active-up { background: rgba(34, 197, 94, 0.2); color: #86efac; border-color: var(--ok); }
+    .fb-btn.active-down { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: var(--danger); }
+
+    .sources-wrap { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    details.source-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 12px;
+    }
+    details.source-card summary {
+      cursor: pointer;
+      color: var(--accent);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      list-style: none;
+    }
+    details.source-card .excerpt {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      color: var(--text);
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+
+    .composer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    .composer textarea {
+      flex: 1;
+      resize: none;
+      padding: 11px 14px;
+      min-height: 46px;
+      max-height: 140px;
+      line-height: 1.45;
+    }
+    .btn-send {
+      padding: 12px 20px;
+      background: linear-gradient(135deg, var(--accent-2), #0284c7);
+      color: #fff;
+      font-weight: 600;
+      min-width: 96px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+      z-index: 99;
+    }
+    /* Modal Active Learning cho Admin */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 120;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 820px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .stat-num { font-size: 22px; font-weight: 700; color: var(--accent); }
+    .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .learn-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .learn-item .q { font-weight: 600; margin-bottom: 5px; }
+    .learn-item .a { color: var(--muted); white-space: pre-wrap; margin-bottom: 8px; }
+    .teach-form {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .teach-form input, .teach-form textarea, .teach-form select {
+      width: 100%;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+    }
+    @media (max-width: 820px) {
+      #app-view { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div id="login-view">
+    <div class="login-card">
+      <h1>Trợ lý AI Nội bộ</h1>
+      <div class="sub">
+        Đăng nhập bằng tài khoản công ty. Quyền truy cập tài liệu RAG được áp dụng tự động theo phòng ban của bạn.
+      </div>
+      <div id="login-error" class="error-box"></div>
+      <form id="login-form">
+        <div class="field">
+          <label for="username">Tên đăng nhập</label>
+          <input id="username" type="text" autocomplete="username" required placeholder="ví dụ: nhanvien" />
+        </div>
+        <div class="field">
+          <label for="password">Mật khẩu</label>
+          <input id="password" type="password" autocomplete="current-password" required placeholder="••••••••" />
+        </div>
+        <button id="login-btn" class="btn-primary" type="submit">Đăng nhập</button>
+      </form>
+
+      <div id="demo-section" class="demo-section" style="display: none;">
+        <div class="label">Tài khoản thử nghiệm (chỉ hiện khi DEMO_MODE=true):</div>
+        <div class="demo-grid">
+          <button type="button" class="demo-btn" onclick="fillDemo('nhanvien', 'NhanVien@123')">Nhân viên (public)</button>
+          <button type="button" class="demo-btn" onclick="fillDemo('hr', 'Hr@123456')">Nhân sự (HR)</button>
+          <button type="button" class="demo-btn" onclick="fillDemo('it', 'It@123456')">CNTT (IT)</button>
+          <button type="button" class="demo-btn" onclick="fillDemo('finance', 'Finance@123')">Tài chính</button>
+          <button type="button" class="demo-btn" onclick="fillDemo('admin', 'Admin@123')">Admin (toàn quyền)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP VIEW -->
+  <div id="app-view">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">AI Nội bộ Doanh nghiệp</div>
+        <span id="offline-badge" class="badge">OFFLINE</span>
+      </div>
+
+      <div class="user-box">
+        <div id="user-fullname" class="user-name">...</div>
+        <div id="user-username" style="color: var(--muted); font-size: 12px;"></div>
+        <div id="user-roles" class="role-tags"></div>
+      </div>
+
+      <div class="sidebar-actions" style="flex-wrap: wrap;">
+        <button class="btn-secondary" style="flex: 1;" onclick="startNewConversation()">+ Hội thoại mới</button>
+        <button id="reindex-btn" class="btn-secondary" style="display: none;" onclick="triggerReindex()" title="Nạp lại tài liệu trong data/docs/">Nạp lại</button>
+        <button id="docs-mgr-btn" class="btn-secondary" style="display: none; flex: 1;" onclick="openDocsModal()">📁 Quản lý tài liệu</button>
+        <button id="users-mgr-btn" class="btn-secondary" style="display: none; flex: 1;" onclick="openUsersModal()">👥 Tài khoản</button>
+        <button id="learning-btn" class="btn-secondary" style="display: none; width: 100%;" onclick="openLearningModal()">🧠 Duyệt tự học &amp; Phản hồi</button>
+      </div>
+
+      <div class="section-head">Lịch sử hội thoại</div>
+      <div id="conv-list" class="conv-list"></div>
+
+      <div class="section-head">Tài liệu được phép truy cập</div>
+      <div id="docs-list" class="docs-box"></div>
+
+      <div class="sidebar-footer">
+        <span id="chunks-info">0 đoạn</span>
+        <div style="display: flex; gap: 6px;">
+          <button class="btn-secondary" style="padding: 5px 8px; font-size: 12px;" onclick="openPasswordModal()" title="Đổi mật khẩu">🔑 Đổi MK</button>
+          <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" onclick="logout()">Đăng xuất</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div style="font-weight: 600;" id="active-conv-title">Cuộc trò chuyện mới</div>
+        <div class="status-line">
+          <select id="mode-select" style="background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 12px;">
+            <option value="auto" selected>✨ Thông minh (Tài liệu + AI chung)</option>
+            <option value="rag_only">🔒 Chỉ tài liệu nội bộ</option>
+          </select>
+          <span id="model-info">Model: ...</span>
+          <span id="queue-info">Hàng đợi: 0</span>
+        </div>
+      </header>
+
+      <section id="messages" class="messages"></section>
+
+      <form id="chat-form" class="composer">
+        <textarea
+          id="question-input"
+          rows="1"
+          placeholder="Nhập câu hỏi về quy trình, chính sách nội bộ... (Enter để gửi, Shift+Enter xuống dòng)"
+        ></textarea>
+        <button id="send-btn" class="btn-send" type="submit">Gửi</button>
+      </form>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- ADMIN ACTIVE LEARNING MODAL -->
+  <div id="learning-modal" class="modal-backdrop" onclick="if (event.target === this) closeLearningModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 style="margin: 0;">🧠 Trung tâm Duyệt Tự học &amp; Phản hồi (Admin)</h3>
+          <div style="font-size: 12px; color: var(--muted); margin-top: 3px;">
+            Nhân viên bấm 👍 sẽ vào hàng chờ để Admin kiểm duyệt trước khi đưa vào Semantic Cache dùng chung (tránh đầu độc tri thức).
+          </div>
+        </div>
+        <button class="btn-secondary" onclick="closeLearningModal()">Đóng ✕</button>
+      </div>
+
+      <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">
+        <div class="stat-box"><div id="stat-learned" class="stat-num">0</div><div class="stat-lbl">Tri thức đã duyệt</div></div>
+        <div class="stat-box"><div id="stat-pending" class="stat-num" style="color: var(--warn);">0</div><div class="stat-lbl">👍 Chờ Admin duyệt</div></div>
+        <div class="stat-box"><div id="stat-hits" class="stat-num">0</div><div class="stat-lbl">Lượt trả lời &lt; 20 ms</div></div>
+        <div class="stat-box"><div id="stat-neg" class="stat-num" style="color: var(--danger);">0</div><div class="stat-lbl">👎 Chờ sửa</div></div>
+      </div>
+
+      <div style="font-weight: 600; margin: 12px 0 8px;">⏳ Đề xuất từ nút 👍 đang chờ Admin duyệt</div>
+      <div id="pending-approval-list"></div>
+
+      <form id="teach-form" class="teach-form" style="margin-top: 14px;">
+        <div style="font-weight: 600; margin-bottom: 8px;">Dạy câu trả lời chuẩn mới (hoặc sửa từ phản hồi 👎)</div>
+        <input id="teach-resolve-id" type="hidden" />
+        <input id="teach-question" type="text" required placeholder="Câu hỏi của nhân viên..." />
+        <textarea id="teach-answer" rows="3" required placeholder="Câu trả lời chuẩn xác theo quy định công ty..."></textarea>
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <select id="teach-dept" style="width: auto; margin-bottom: 0;">
+            <option value="public">Phòng ban: public (toàn công ty)</option>
+            <option value="hr">Phòng ban: hr (chỉ HR &amp; Admin)</option>
+            <option value="it">Phòng ban: it (chỉ IT &amp; Admin)</option>
+            <option value="finance">Phòng ban: finance (chỉ Tài chính &amp; Admin)</option>
+          </select>
+          <button type="submit" class="btn-primary" style="width: auto; padding: 8px 16px;">Lưu tri thức cho AI</button>
+        </div>
+      </form>
+
+      <div style="font-weight: 600; margin: 12px 0 8px;">Phản hồi 👎 Chưa đúng cần sửa</div>
+      <div id="neg-feedback-list"></div>
+
+      <div style="font-weight: 600; margin: 16px 0 8px;">Tri thức chính thức đang hoạt động trong Semantic Cache</div>
+      <div id="learned-qa-list"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN DOCS UPLOAD / DELETE MODAL -->
+  <div id="docs-modal" class="modal-backdrop" onclick="if (event.target === this) closeDocsModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 style="margin: 0;">📁 Quản lý Tài liệu Nội bộ (Admin)</h3>
+          <div style="font-size: 12px; color: var(--muted); margin-top: 3px;">
+            Tải lên hoặc xóa tài liệu theo từng phòng ban (.pdf, .docx, .md, .txt). Bấm "Nạp lại kho tri thức" sau khi hoàn tất thay đổi.
+          </div>
+        </div>
+        <button class="btn-secondary" onclick="closeDocsModal()">Đóng ✕</button>
+      </div>
+
+      <form id="upload-doc-form" class="teach-form">
+        <div style="font-weight: 600; margin-bottom: 8px;">Tải tài liệu mới lên</div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;">
+          <select id="upload-dept" style="width: auto; margin-bottom: 0;">
+            <option value="public">public (Toàn công ty)</option>
+            <option value="hr">hr (Phòng Nhân sự)</option>
+            <option value="it">it (Phòng CNTT)</option>
+            <option value="finance">finance (Phòng Tài chính)</option>
+          </select>
+          <input id="upload-file" type="file" accept=".pdf,.docx,.md,.txt" required style="flex: 1; margin-bottom: 0; padding: 6px;" />
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <label style="font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px;">
+            <input id="upload-auto-reindex" type="checkbox" style="width: auto; margin: 0;" />
+            Tự động nạp lại kho tri thức ngay sau khi tải lên
+          </label>
+          <div style="display: flex; gap: 8px;">
+            <button type="submit" id="upload-doc-btn" class="btn-primary" style="width: auto; padding: 8px 16px;">⬆️ Tải tệp lên</button>
+            <button type="button" class="btn-secondary" onclick="triggerReindex()">🔄 Nạp lại kho tri thức</button>
+          </div>
+        </div>
+      </form>
+
+      <div style="font-weight: 600; margin: 12px 0 8px;">Danh sách tài liệu hiện có trên máy chủ</div>
+      <div id="admin-docs-list"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN USERS MANAGEMENT MODAL -->
+  <div id="users-modal" class="modal-backdrop" onclick="if (event.target === this) closeUsersModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 style="margin: 0;">👥 Quản lý Tài khoản Nhân viên (Admin)</h3>
+          <div style="font-size: 12px; color: var(--muted); margin-top: 3px;">
+            Tạo tài khoản mới hoặc khóa ngay tài khoản khi nhân viên nghỉ việc (thu hồi phiên đăng nhập tức thì).
+          </div>
+        </div>
+        <button class="btn-secondary" onclick="closeUsersModal()">Đóng ✕</button>
+      </div>
+
+      <form id="create-user-form" class="teach-form">
+        <div style="font-weight: 600; margin-bottom: 8px;">Tạo tài khoản mới</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <input id="new-u-username" type="text" required placeholder="Tên đăng nhập (vd: minh.nt)" />
+          <input id="new-u-fullname" type="text" required placeholder="Họ và tên nhân viên" />
+          <select id="new-u-dept">
+            <option value="business">Phòng ban: Kinh doanh / Chung (chỉ xem public)</option>
+            <option value="hr">Phòng ban: Nhân sự (public + hr)</option>
+            <option value="it">Phòng ban: CNTT (public + it)</option>
+            <option value="finance">Phòng ban: Tài chính (public + finance)</option>
+            <option value="admin">Quản trị viên (toàn quyền)</option>
+          </select>
+          <input id="new-u-password" type="password" required placeholder="Mật khẩu tạm (>= 8 ký tự, Hoa+thường+số)" />
+        </div>
+        <button type="submit" class="btn-primary" style="width: auto; padding: 8px 16px;">+ Tạo tài khoản</button>
+      </form>
+
+      <div style="font-weight: 600; margin: 12px 0 8px;">Danh sách tài khoản</div>
+      <div id="admin-users-list"></div>
+    </div>
+  </div>
+
+  <!-- CHANGE PASSWORD MODAL -->
+  <div id="password-modal" class="modal-backdrop" onclick="if (event.target === this && !currentUser?.must_change_password) closePasswordModal()">
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="modal-head">
+        <h3 style="margin: 0;">🔑 Đổi mật khẩu</h3>
+        <button id="pw-close-btn" class="btn-secondary" onclick="closePasswordModal()">Đóng ✕</button>
+      </div>
+      <div id="pw-notice" style="font-size: 12px; color: var(--warn); margin-bottom: 12px; display: none;">
+        Tài khoản của bạn yêu cầu đổi mật khẩu lần đầu trước khi tiếp tục sử dụng.
+      </div>
+      <div id="pw-error" class="error-box"></div>
+      <form id="change-pw-form">
+        <div class="field">
+          <label for="old-pw">Mật khẩu hiện tại</label>
+          <input id="old-pw" type="password" required />
+        </div>
+        <div class="field">
+          <label for="new-pw">Mật khẩu mới (tối thiểu 8 ký tự, gồm chữ HOA, chữ thường và số)</label>
+          <input id="new-pw" type="password" required />
+        </div>
+        <div class="field">
+          <label for="confirm-pw">Nhập lại mật khẩu mới</label>
+          <input id="confirm-pw" type="password" required />
+        </div>
+        <button type="submit" class="btn-primary">Cập nhật mật khẩu</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = "company_ai_token";
+    let currentUser = null;
+    let currentConversationId = null;
+    let isSending = false;
+    let currentAbortController = null;
+
+    const SAMPLE_QUESTIONS = [
+      "Bạn là ai và có thể hỗ trợ tôi những việc gì?",
+      "Tôi muốn xin nghỉ phép 4 ngày thì phải gửi đơn trước mấy ngày và ai phê duyệt?",
+      "Viết giúp tôi một mẫu email xin nghỉ phép 2 ngày gửi trưởng bộ phận thật lịch sự",
+      "Giải thích ngắn gọn sự khác nhau giữa KPI và OKR",
+      "Khung lương bậc Senior L5-L6 của công ty là bao nhiêu? (Kiểm thử phân quyền HR)",
+      "Cổng VPN quản trị và lịch sao lưu dữ liệu Qdrant như thế nào? (Kiểm thử phân quyền IT)",
+    ];
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3200);
+    }
+
+    function fillDemo(user, pass) {
+      document.getElementById("username").value = user;
+      document.getElementById("password").value = pass;
+    }
+
+    async function apiFetch(path, options = {}) {
+      const token = localStorage.getItem(TOKEN_KEY);
+      const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const resp = await fetch(path, { ...options, headers });
+      if (resp.status === 401 && path !== "/api/auth/login") {
+        logout();
+        throw new Error("Phiên đăng nhập đã hết hạn.");
+      }
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(data.detail || `Lỗi HTTP ${resp.status}`);
+      }
+      return data;
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("login-error");
+      const btn = document.getElementById("login-btn");
+      errBox.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Đang đăng nhập...";
+      try {
+        const res = await apiFetch("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            username: document.getElementById("username").value.trim(),
+            password: document.getElementById("password").value,
+          }),
+        });
+        localStorage.setItem(TOKEN_KEY, res.access_token);
+        await initApp();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Đăng nhập";
+      }
+    });
+
+    function logout() {
+      localStorage.removeItem(TOKEN_KEY);
+      currentUser = null;
+      currentConversationId = null;
+      document.getElementById("app-view").style.display = "none";
+      document.getElementById("login-view").style.display = "flex";
+    }
+
+    async function initApp() {
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (!token) {
+        logout();
+        return;
+      }
+      try {
+        currentUser = await apiFetch("/api/auth/me");
+      } catch {
+        return;
+      }
+
+      document.getElementById("login-view").style.display = "none";
+      document.getElementById("app-view").style.display = "grid";
+
+      document.getElementById("user-fullname").textContent = currentUser.full_name;
+      document.getElementById("user-username").textContent = `@${currentUser.username} · phòng ${currentUser.department}`;
+      const rolesWrap = document.getElementById("user-roles");
+      rolesWrap.innerHTML = "";
+      currentUser.roles.forEach((r) => {
+        const span = document.createElement("span");
+        span.className = "role-tag";
+        span.textContent = r;
+        rolesWrap.appendChild(span);
+      });
+
+      const isAdmin = currentUser.roles.includes("admin");
+      document.getElementById("reindex-btn").style.display = isAdmin ? "inline-block" : "none";
+      document.getElementById("docs-mgr-btn").style.display = isAdmin ? "inline-block" : "none";
+      document.getElementById("users-mgr-btn").style.display = isAdmin ? "inline-block" : "none";
+      document.getElementById("learning-btn").style.display = isAdmin ? "block" : "none";
+
+      await Promise.all([loadHealth(), loadDocs(), loadConversations()]);
+      startNewConversation();
+      if (currentUser.must_change_password) {
+        openPasswordModal(true);
+      }
+    }
+
+    async function checkLoginMode() {
+      try {
+        const resp = await fetch("/api/health");
+        if (!resp.ok) return;
+        const h = await resp.json();
+        const demoBox = document.getElementById("demo-section");
+        if (demoBox) demoBox.style.display = h.demo_mode ? "block" : "none";
+      } catch {}
+    }
+
+    async function loadHealth() {
+      try {
+        const h = await apiFetch("/api/health");
+        const badge = document.getElementById("offline-badge");
+        badge.textContent = h.offline_mode ? "100% OFFLINE" : "ONLINE";
+        document.getElementById("model-info").textContent = `LLM: ${h.llm_model}`;
+        document.getElementById("queue-info").textContent =
+          `Đang xử lý: ${h.queue.active}/${h.queue.max_concurrent} · Chờ: ${h.queue.queued}`;
+        document.getElementById("chunks-info").textContent = `${h.indexed_chunks} đoạn tri thức`;
+      } catch {}
+    }
+
+    async function loadDocs() {
+      const box = document.getElementById("docs-list");
+      try {
+        const res = await apiFetch("/api/docs");
+        box.innerHTML = "";
+        if (!res.documents.length) {
+          box.textContent = "Chưa có tài liệu nào.";
+          return;
+        }
+        res.documents.forEach((d) => {
+          const row = document.createElement("div");
+          row.className = "doc-item";
+          const name = document.createElement("span");
+          name.textContent = d.name;
+          name.title = d.path;
+          const dept = document.createElement("span");
+          dept.className = "doc-dept";
+          dept.textContent = d.department;
+          row.appendChild(name);
+          row.appendChild(dept);
+          box.appendChild(row);
+        });
+      } catch {
+        box.textContent = "Không tải được danh sách tài liệu.";
+      }
+    }
+
+    async function loadConversations() {
+      const list = document.getElementById("conv-list");
+      const res = await apiFetch("/api/conversations");
+      list.innerHTML = "";
+      if (!res.conversations.length) {
+        const empty = document.createElement("div");
+        empty.style.cssText = "color: var(--muted); font-size: 12px; padding: 8px;";
+        empty.textContent = "Chưa có lịch sử hội thoại.";
+        list.appendChild(empty);
+        return;
+      }
+      res.conversations.forEach((c) => {
+        const item = document.createElement("div");
+        item.className = "conv-item" + (c.id === currentConversationId ? " active" : "");
+        const title = document.createElement("span");
+        title.className = "conv-title";
+        title.textContent = c.title;
+        title.onclick = () => openConversation(c.id, c.title);
+
+        const del = document.createElement("button");
+        del.className = "conv-del";
+        del.textContent = "✕";
+        del.title = "Xóa cuộc trò chuyện";
+        del.onclick = async (ev) => {
+          ev.stopPropagation();
+          await apiFetch(`/api/conversations/${c.id}`, { method: "DELETE" });
+          if (currentConversationId === c.id) startNewConversation();
+          await loadConversations();
+        };
+
+        item.appendChild(title);
+        item.appendChild(del);
+        list.appendChild(item);
+      });
+    }
+
+    function startNewConversation() {
+      currentConversationId = null;
+      document.getElementById("active-conv-title").textContent = "Cuộc trò chuyện mới";
+      renderEmptyState();
+      document.querySelectorAll(".conv-item").forEach((el) => el.classList.remove("active"));
+    }
+
+    function renderEmptyState() {
+      const wrap = document.getElementById("messages");
+      wrap.innerHTML = "";
+      const box = document.createElement("div");
+      box.className = "empty-state";
+      box.innerHTML = `
+        <h2>Xin chào, ${escapeHtml(currentUser?.full_name || "")}!</h2>
+        <p>Đặt câu hỏi về quy trình, chính sách nội bộ. Câu trả lời luôn kèm trích dẫn tài liệu được phép truy cập.</p>
+      `;
+      const grid = document.createElement("div");
+      grid.className = "suggestions";
+      SAMPLE_QUESTIONS.forEach((q) => {
+        const b = document.createElement("button");
+        b.className = "suggestion-btn";
+        b.textContent = q;
+        b.onclick = () => {
+          document.getElementById("question-input").value = q;
+          sendQuestion();
+        };
+        grid.appendChild(b);
+      });
+      box.appendChild(grid);
+      wrap.appendChild(box);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    // Trình dựng Markdown nhẹ, an toàn (escape HTML trước), chạy 100% offline
+    function renderMarkdown(rawText, streaming = false) {
+      let safe = escapeHtml(rawText || "");
+      const codeBlocks = [];
+      safe = safe.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, _lang, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push(`<pre><code>${code}</code></pre>`);
+        return `@@CODEBLOCK_${idx}@@`;
+      });
+
+      safe = safe
+        .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\[([^\[\]]+\.(?:md|txt|pdf|docx))\]/gi, '<span class="cite-pill">📄 $1</span>');
+
+      const lines = safe.split("\n");
+      const htmlParts = [];
+      let inUl = false;
+      let inOl = false;
+
+      const closeLists = () => {
+        if (inUl) { htmlParts.push("</ul>"); inUl = false; }
+        if (inOl) { htmlParts.push("</ol>"); inOl = false; }
+      };
+
+      for (const line of lines) {
+        const ulMatch = line.match(/^\s*[-*•]\s+(.+)$/);
+        const olMatch = line.match(/^\s*\d+\.\s+(.+)$/);
+        if (ulMatch) {
+          if (inOl) { htmlParts.push("</ol>"); inOl = false; }
+          if (!inUl) { htmlParts.push("<ul>"); inUl = true; }
+          htmlParts.push(`<li>${ulMatch[1]}</li>`);
+        } else if (olMatch) {
+          if (inUl) { htmlParts.push("</ul>"); inUl = false; }
+          if (!inOl) { htmlParts.push("<ol>"); inOl = true; }
+          htmlParts.push(`<li>${olMatch[1]}</li>`);
+        } else if (line.trim() === "") {
+          closeLists();
+        } else {
+          closeLists();
+          htmlParts.push(`<p>${line}</p>`);
+        }
+      }
+      closeLists();
+
+      let out = htmlParts.join("");
+      codeBlocks.forEach((blk, idx) => {
+        out = out.replace(`<p>@@CODEBLOCK_${idx}@@</p>`, blk).replace(`@@CODEBLOCK_${idx}@@`, blk);
+      });
+      if (streaming) {
+        out += '<span class="typing-cursor"></span>';
+      }
+      return out;
+    }
+
+    function setThinkingIndicator(bubbleEl, text) {
+      bubbleEl.innerHTML = `
+        <div class="thinking-wrap">
+          <span class="thinking-orb"></span>
+          <span class="thinking-text">${escapeHtml(text)}</span>
+          <span class="typing-dots"><span></span><span></span><span></span></span>
+        </div>
+      `;
+    }
+
+    function renderAssistantFooter(div, msg) {
+      const oldSrc = div.querySelector(".sources-wrap");
+      if (oldSrc) oldSrc.remove();
+      const oldMeta = div.querySelector(".msg-meta");
+      if (oldMeta) oldMeta.remove();
+
+      if (msg.sources && msg.sources.length) {
+        const srcWrap = document.createElement("div");
+        srcWrap.className = "sources-wrap";
+        msg.sources.forEach((s) => {
+          const det = document.createElement("details");
+          det.className = "source-card";
+          const sum = document.createElement("summary");
+          sum.innerHTML = `<span>📄 ${escapeHtml(s.doc_name)} (phòng ${escapeHtml(s.department)} · đoạn #${s.chunk_index})</span><span>độ khớp ${s.score}</span>`;
+          const ex = document.createElement("div");
+          ex.className = "excerpt";
+          ex.textContent = s.excerpt;
+          det.appendChild(sum);
+          det.appendChild(ex);
+          srcWrap.appendChild(det);
+        });
+        div.appendChild(srcWrap);
+      }
+
+      const meta = document.createElement("div");
+      meta.className = "msg-meta";
+      const info = document.createElement("span");
+      const speedText = msg.tokens_per_second ? ` · ${msg.tokens_per_second} tok/s` : "";
+      if (msg.response_type === "greeting") {
+        info.textContent = "👋 Giới thiệu trợ lý nội bộ";
+      } else if (msg.response_type === "cached") {
+        info.textContent = `⚡ Trả lời tức thì từ tri thức đã học · ${msg.elapsed_seconds}s`;
+      } else if (msg.response_type === "general") {
+        info.textContent = `✨ Trợ lý AI chung (không trích dẫn tài liệu công ty) · ${msg.elapsed_seconds}s${speedText}`;
+      } else if (msg.found) {
+        info.textContent = `📄 Theo tài liệu nội bộ · ${msg.elapsed_seconds}s${speedText}`;
+      } else {
+        info.textContent = "⚠️ Không tìm thấy căn cứ trong tài liệu được phép truy cập";
+      }
+      meta.appendChild(info);
+
+      const copyBtn = document.createElement("button");
+      copyBtn.className = "fb-btn";
+      copyBtn.textContent = "📋 Sao chép";
+      copyBtn.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(msg.content || "");
+          showToast("Đã sao chép câu trả lời.");
+        } catch {
+          showToast("Không sao chép được tự động.");
+        }
+      };
+      meta.appendChild(copyBtn);
+
+      if (msg.id) {
+        const up = document.createElement("button");
+        up.className = "fb-btn" + (msg.feedback === 1 ? " active-up" : "");
+        up.textContent = "👍 Hữu ích";
+        const down = document.createElement("button");
+        down.className = "fb-btn" + (msg.feedback === -1 ? " active-down" : "");
+        down.textContent = "👎 Chưa đúng";
+
+        up.onclick = () => sendFeedback(msg.id, 1, up, down);
+        down.onclick = () => sendFeedback(msg.id, -1, up, down);
+        meta.appendChild(up);
+        meta.appendChild(down);
+      }
+      div.appendChild(meta);
+    }
+
+    async function openConversation(convId, title) {
+      currentConversationId = convId;
+      document.getElementById("active-conv-title").textContent = title;
+      const res = await apiFetch(`/api/conversations/${convId}/messages`);
+      const wrap = document.getElementById("messages");
+      wrap.innerHTML = "";
+      res.messages.forEach((m) => appendMessage(m));
+      wrap.scrollTop = wrap.scrollHeight;
+      await loadConversations();
+    }
+
+    function appendMessage(msg) {
+      const wrap = document.getElementById("messages");
+      const empty = wrap.querySelector(".empty-state");
+      if (empty) empty.remove();
+
+      const div = document.createElement("div");
+      div.className = `msg ${msg.role}`;
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      if (msg.role === "assistant") {
+        bubble.innerHTML = renderMarkdown(msg.content, false);
+      } else {
+        bubble.textContent = msg.content;
+      }
+      div.appendChild(bubble);
+
+      if (msg.role === "assistant" && !msg._streamingPlaceholder) {
+        renderAssistantFooter(div, msg);
+      }
+
+      wrap.appendChild(div);
+      wrap.scrollTop = wrap.scrollHeight;
+      return div;
+    }
+
+    async function sendFeedback(messageId, val, upBtn, downBtn) {
+      let note = null;
+      if (val === -1) {
+        note = prompt("Ghi chú ngắn phần AI trả lời chưa đúng để Admin cập nhật (có thể để trống):");
+        if (note === null) return;
+      }
+      try {
+        const res = await apiFetch(`/api/messages/${messageId}/feedback`, {
+          method: "POST",
+          body: JSON.stringify({ feedback: val, note }),
+        });
+        upBtn.className = "fb-btn" + (val === 1 ? " active-up" : "");
+        downBtn.className = "fb-btn" + (val === -1 ? " active-down" : "");
+        if (val === 1 && res.learned_qa_id) {
+          showToast("Đã lưu 👍 — đề xuất đã gửi lên Quản trị viên duyệt trước khi đưa vào bộ nhớ chung!");
+        } else if (val === -1) {
+          showToast("Đã gửi phản hồi 👎 cho Quản trị viên duyệt & sửa.");
+        } else {
+          showToast("Đã ghi nhận phản hồi của bạn.");
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function openLearningModal() {
+      document.getElementById("learning-modal").style.display = "flex";
+      await loadLearningDashboard();
+    }
+
+    function closeLearningModal() {
+      document.getElementById("learning-modal").style.display = "none";
+    }
+
+    async function loadLearningDashboard() {
+      try {
+        const data = await apiFetch("/api/admin/learning");
+        document.getElementById("stat-learned").textContent = data.stats.total_learned;
+        document.getElementById("stat-pending").textContent = data.stats.pending_approvals;
+        document.getElementById("stat-hits").textContent = data.stats.total_cache_hits;
+        document.getElementById("stat-neg").textContent = data.stats.pending_negative_feedback;
+
+        const pendWrap = document.getElementById("pending-approval-list");
+        pendWrap.innerHTML = "";
+        if (!data.pending_approvals || !data.pending_approvals.length) {
+          pendWrap.innerHTML = '<div style="color: var(--muted); font-size: 13px;">Không có đề xuất 👍 nào đang chờ duyệt.</div>';
+        } else {
+          data.pending_approvals.forEach((qa) => {
+            const card = document.createElement("div");
+            card.className = "learn-item";
+            card.innerHTML = `
+              <div class="q">👍 ${escapeHtml(qa.question)}</div>
+              <div class="a">${escapeHtml(qa.answer.slice(0, 320))}</div>
+              <div style="font-size: 12px; color: var(--muted); margin-bottom: 8px;">
+                Người đề xuất: @${escapeHtml(qa.created_by)} · phòng <b>${escapeHtml(qa.department)}</b> · quyền [${escapeHtml(qa.allowed_roles.join(", "))}]
+              </div>
+            `;
+            const actRow = document.createElement("div");
+            actRow.style.cssText = "display: flex; gap: 8px;";
+            const okBtn = document.createElement("button");
+            okBtn.className = "btn-secondary";
+            okBtn.style.cssText = "color: #86efac; border-color: rgba(34,197,94,0.45);";
+            okBtn.textContent = "✅ Duyệt đưa vào bộ nhớ chung";
+            okBtn.onclick = async () => {
+              await apiFetch(`/api/admin/learning/${qa.id}/approve`, { method: "POST" });
+              showToast("Đã duyệt! Câu trả lời này sẽ phục vụ tức thì cho người cùng quyền.");
+              await loadLearningDashboard();
+            };
+            const rejBtn = document.createElement("button");
+            rejBtn.className = "btn-secondary";
+            rejBtn.style.cssText = "color: #fca5a5;";
+            rejBtn.textContent = "❌ Từ chối";
+            rejBtn.onclick = async () => {
+              await apiFetch(`/api/admin/learning/${qa.id}/reject`, { method: "POST" });
+              showToast("Đã từ chối đề xuất.");
+              await loadLearningDashboard();
+            };
+            actRow.appendChild(okBtn);
+            actRow.appendChild(rejBtn);
+            card.appendChild(actRow);
+            pendWrap.appendChild(card);
+          });
+        }
+
+        const negWrap = document.getElementById("neg-feedback-list");
+        negWrap.innerHTML = "";
+        if (!data.negative_feedback.length) {
+          negWrap.innerHTML = '<div style="color: var(--muted); font-size: 13px;">Chưa có phản hồi 👎 nào đang chờ duyệt.</div>';
+        } else {
+          data.negative_feedback.forEach((item) => {
+            const card = document.createElement("div");
+            card.className = "learn-item";
+            card.innerHTML = `
+              <div class="q">❓ ${escapeHtml(item.question)}</div>
+              <div class="a">AI đã trả lời: ${escapeHtml(item.answer.slice(0, 260))}</div>
+              <div style="font-size: 12px; color: #fca5a5; margin-bottom: 8px;">
+                Người báo: @${escapeHtml(item.username)} (${escapeHtml(item.department)})
+                ${item.feedback_note ? " · Ghi chú: " + escapeHtml(item.feedback_note) : ""}
+              </div>
+            `;
+            const fixBtn = document.createElement("button");
+            fixBtn.className = "btn-secondary";
+            fixBtn.textContent = "✏️ Điền vào khung dạy lại";
+            fixBtn.onclick = () => {
+              document.getElementById("teach-resolve-id").value = item.message_id;
+              document.getElementById("teach-question").value = item.question;
+              document.getElementById("teach-answer").value = "";
+              document.getElementById("teach-dept").value = ["public", "hr", "it", "finance"].includes(item.department) ? item.department : "public";
+              document.getElementById("teach-answer").focus();
+            };
+            card.appendChild(fixBtn);
+            negWrap.appendChild(card);
+          });
+        }
+
+        const qaWrap = document.getElementById("learned-qa-list");
+        qaWrap.innerHTML = "";
+        if (!data.learned_qa.length) {
+          qaWrap.innerHTML = '<div style="color: var(--muted); font-size: 13px;">Chưa có mục tri thức nào được học.</div>';
+        } else {
+          data.learned_qa.forEach((qa) => {
+            const card = document.createElement("div");
+            card.className = "learn-item";
+            const badge = qa.origin === "admin_taught" ? "Admin dạy" : "Tự học từ 👍";
+            card.innerHTML = `
+              <div class="q">⚡ ${escapeHtml(qa.question)}</div>
+              <div class="a">${escapeHtml(qa.answer.slice(0, 280))}</div>
+              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted);">
+                <span>${badge} · phòng <b>${escapeHtml(qa.department)}</b> · quyền [${escapeHtml(qa.allowed_roles.join(", "))}] · tái sử dụng: <b>${qa.hit_count}</b> lần</span>
+              </div>
+            `;
+            const delBtn = document.createElement("button");
+            delBtn.className = "btn-secondary";
+            delBtn.style.cssText = "padding: 4px 10px; font-size: 12px; margin-top: 8px; color: #fca5a5;";
+            delBtn.textContent = "Xóa khỏi bộ nhớ";
+            delBtn.onclick = async () => {
+              await apiFetch(`/api/admin/learning/${qa.id}`, { method: "DELETE" });
+              showToast("Đã xóa mục tri thức.");
+              await loadLearningDashboard();
+            };
+            card.appendChild(delBtn);
+            qaWrap.appendChild(card);
+          });
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    document.getElementById("teach-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const resolveRaw = document.getElementById("teach-resolve-id").value;
+      try {
+        await apiFetch("/api/admin/learning/teach", {
+          method: "POST",
+          body: JSON.stringify({
+            question: document.getElementById("teach-question").value.trim(),
+            corrected_answer: document.getElementById("teach-answer").value.trim(),
+            department: document.getElementById("teach-dept").value,
+            resolve_message_id: resolveRaw ? Number(resolveRaw) : null,
+          }),
+        });
+        document.getElementById("teach-resolve-id").value = "";
+        document.getElementById("teach-question").value = "";
+        document.getElementById("teach-answer").value = "";
+        showToast("Đã dạy tri thức mới cho AI — áp dụng ngay lập tức!");
+        await loadLearningDashboard();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    function setSendButtonState(streaming) {
+      const btn = document.getElementById("send-btn");
+      if (streaming) {
+        btn.className = "btn-stop";
+        btn.type = "button";
+        btn.textContent = "⏹ Dừng";
+        btn.onclick = () => {
+          if (currentAbortController) currentAbortController.abort();
+        };
+      } else {
+        btn.className = "btn-send";
+        btn.type = "submit";
+        btn.textContent = "Gửi";
+        btn.onclick = null;
+      }
+    }
+
+    async function sendQuestion() {
+      if (isSending) return;
+      const input = document.getElementById("question-input");
+      const question = input.value.trim();
+      if (!question) return;
+
+      isSending = true;
+      currentAbortController = new AbortController();
+      setSendButtonState(true);
+      input.value = "";
+
+      const wrap = document.getElementById("messages");
+      appendMessage({ role: "user", content: question });
+      const msgDiv = appendMessage({ role: "assistant", content: "", _streamingPlaceholder: true });
+      const bubble = msgDiv.querySelector(".bubble");
+      setThinkingIndicator(bubble, "Đang gửi yêu cầu đến trợ lý AI nội bộ...");
+
+      let accumulated = "";
+      let savedMeta = null;
+
+      try {
+        const mode = document.getElementById("mode-select").value;
+        const token = localStorage.getItem(TOKEN_KEY);
+        const resp = await fetch("/api/chat/stream", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ question, conversation_id: currentConversationId, mode }),
+          signal: currentAbortController.signal,
+        });
+
+        if (resp.status === 401) {
+          logout();
+          return;
+        }
+        if (!resp.ok) {
+          const errData = await resp.json().catch(() => ({}));
+          throw new Error(errData.detail || `Lỗi HTTP ${resp.status}`);
+        }
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const events = buffer.split("\n\n");
+          buffer = events.pop() || "";
+
+          for (const rawEv of events) {
+            const line = rawEv.split("\n").find((l) => l.startsWith("data: "));
+            if (!line) continue;
+            const ev = JSON.parse(line.slice(6));
+
+            if (ev.type === "meta" && ev.conversation_id) {
+              currentConversationId = ev.conversation_id;
+            } else if (ev.type === "status") {
+              if (!accumulated) {
+                setThinkingIndicator(bubble, ev.message || "Đang xử lý...");
+              }
+            } else if (ev.type === "delta") {
+              accumulated += ev.content || "";
+              bubble.innerHTML = renderMarkdown(accumulated, true);
+              wrap.scrollTop = wrap.scrollHeight;
+            } else if (ev.type === "saved") {
+              savedMeta = ev;
+              currentConversationId = ev.conversation_id;
+            } else if (ev.type === "error") {
+              throw new Error(ev.message || "Có lỗi xảy ra khi sinh câu trả lời.");
+            }
+          }
+        }
+
+        bubble.innerHTML = renderMarkdown(accumulated, false);
+        if (savedMeta) {
+          renderAssistantFooter(msgDiv, {
+            id: savedMeta.message_id,
+            content: accumulated,
+            sources: savedMeta.sources,
+            found: savedMeta.found,
+            response_type: savedMeta.response_type,
+            elapsed_seconds: savedMeta.elapsed_seconds,
+            tokens_per_second: savedMeta.tokens_per_second,
+            feedback: null,
+          });
+        }
+        await Promise.all([loadConversations(), loadHealth()]);
+      } catch (err) {
+        if (err.name === "AbortError") {
+          const stoppedText = accumulated
+            ? `${accumulated}\n\n*(Đã dừng tạo câu trả lời)*`
+            : "*(Đã dừng yêu cầu)*";
+          bubble.innerHTML = renderMarkdown(stoppedText, false);
+        } else {
+          bubble.textContent = `Lỗi: ${err.message}`;
+        }
+      } finally {
+        isSending = false;
+        currentAbortController = null;
+        setSendButtonState(false);
+        input.focus();
+      }
+    }
+
+    async function triggerReindex() {
+      const btn = document.getElementById("reindex-btn");
+      btn.disabled = true;
+      btn.textContent = "Đang nạp...";
+      try {
+        const res = await apiFetch("/api/admin/reindex", { method: "POST" });
+        showToast(`Đã nạp lại ${res.files_indexed} tệp (${res.total_chunks} đoạn).`);
+        await Promise.all([loadHealth(), loadDocs()]);
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Nạp lại";
+      }
+    }
+
+    document.getElementById("chat-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendQuestion();
+    });
+
+    document.getElementById("question-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendQuestion();
+      }
+    });
+
+    // ---------------- Admin Docs Upload / Delete ----------------
+    async function openDocsModal() {
+      document.getElementById("docs-modal").style.display = "flex";
+      await loadAdminDocs();
+    }
+
+    function closeDocsModal() {
+      document.getElementById("docs-modal").style.display = "none";
+    }
+
+    async function loadAdminDocs() {
+      const wrap = document.getElementById("admin-docs-list");
+      try {
+        const res = await apiFetch("/api/admin/docs");
+        wrap.innerHTML = "";
+        if (!res.documents.length) {
+          wrap.innerHTML = '<div style="color: var(--muted); font-size: 13px;">Chưa có tài liệu nào.</div>';
+          return;
+        }
+        res.documents.forEach((d) => {
+          const row = document.createElement("div");
+          row.className = "learn-item";
+          row.style.cssText = "display: flex; justify-content: space-between; align-items: center; gap: 10px;";
+          row.innerHTML = `
+            <div>
+              <div class="q" style="margin-bottom: 2px;">📄 ${escapeHtml(d.name)}</div>
+              <div style="font-size: 12px; color: var(--muted);">
+                Thư mục: <b>${escapeHtml(d.department)}</b> · quyền [${escapeHtml(d.allowed_roles.join(", "))}] · ${d.size_kb} KB
+              </div>
+            </div>
+          `;
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn-secondary";
+          delBtn.style.cssText = "color: #fca5a5; padding: 5px 10px; font-size: 12px;";
+          delBtn.textContent = "Xóa";
+          delBtn.onclick = async () => {
+            if (!confirm(`Xóa tài liệu "${d.path}"?`)) return;
+            await apiFetch(`/api/admin/docs?doc_path=${encodeURIComponent(d.path)}`, { method: "DELETE" });
+            showToast("Đã xóa tài liệu. Bấm 'Nạp lại kho tri thức' để đồng bộ.");
+            await Promise.all([loadAdminDocs(), loadDocs()]);
+          };
+          row.appendChild(delBtn);
+          wrap.appendChild(row);
+        });
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    document.getElementById("upload-doc-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fileInput = document.getElementById("upload-file");
+      const btn = document.getElementById("upload-doc-btn");
+      if (!fileInput.files.length) return;
+      const fd = new FormData();
+      fd.append("department", document.getElementById("upload-dept").value);
+      fd.append("auto_reindex", document.getElementById("upload-auto-reindex").checked ? "true" : "false");
+      fd.append("file", fileInput.files[0]);
+
+      btn.disabled = true;
+      btn.textContent = "Đang tải lên...";
+      try {
+        const token = localStorage.getItem(TOKEN_KEY);
+        const resp = await fetch("/api/admin/docs/upload", {
+          method: "POST",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: fd,
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.detail || `Lỗi HTTP ${resp.status}`);
+        fileInput.value = "";
+        showToast(
+          data.reindexed
+            ? `Đã tải lên ${data.name} và nạp lại kho tri thức!`
+            : `Đã tải lên ${data.path}. Hãy bấm "Nạp lại kho tri thức" khi sẵn sàng.`
+        );
+        await Promise.all([loadAdminDocs(), loadDocs(), loadHealth()]);
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⬆️ Tải tệp lên";
+      }
+    });
+
+    // ---------------- Admin Users Management ----------------
+    async function openUsersModal() {
+      document.getElementById("users-modal").style.display = "flex";
+      await loadAdminUsers();
+    }
+
+    function closeUsersModal() {
+      document.getElementById("users-modal").style.display = "none";
+    }
+
+    async function loadAdminUsers() {
+      const wrap = document.getElementById("admin-users-list");
+      try {
+        const res = await apiFetch("/api/admin/users");
+        wrap.innerHTML = "";
+        res.users.forEach((u) => {
+          const row = document.createElement("div");
+          row.className = "learn-item";
+          row.style.cssText = "display: flex; justify-content: space-between; align-items: center; gap: 10px;";
+          const statusLabel = u.is_active
+            ? '<span style="color: #86efac;">Đang hoạt động</span>'
+            : '<span style="color: #fca5a5;">Đã khóa</span>';
+          row.innerHTML = `
+            <div>
+              <div class="q" style="margin-bottom: 2px;">${escapeHtml(u.full_name)} (@${escapeHtml(u.username)}) · ${statusLabel}</div>
+              <div style="font-size: 12px; color: var(--muted);">Phòng: ${escapeHtml(u.department)} · Quyền: [${escapeHtml(u.roles.join(", "))}]</div>
+            </div>
+          `;
+          if (u.id !== currentUser.id) {
+            const toggleBtn = document.createElement("button");
+            toggleBtn.className = "btn-secondary";
+            toggleBtn.style.cssText = u.is_active ? "color: #fca5a5; font-size: 12px;" : "color: #86efac; font-size: 12px;";
+            toggleBtn.textContent = u.is_active ? "🔒 Khóa tài khoản" : "🔓 Mở khóa";
+            toggleBtn.onclick = async () => {
+              await apiFetch(`/api/admin/users/${u.id}/status`, {
+                method: "PATCH",
+                body: JSON.stringify({ is_active: !u.is_active }),
+              });
+              showToast(u.is_active ? `Đã khóa tài khoản @${u.username}.` : `Đã mở khóa @${u.username}.`);
+              await loadAdminUsers();
+            };
+            row.appendChild(toggleBtn);
+          }
+          wrap.appendChild(row);
+        });
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    document.getElementById("create-user-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const dept = document.getElementById("new-u-dept").value;
+      const roleMap = {
+        business: ["employee"],
+        hr: ["employee", "hr"],
+        it: ["employee", "it"],
+        finance: ["employee", "finance"],
+        admin: ["employee", "hr", "it", "finance", "admin"],
+      };
+      try {
+        await apiFetch("/api/admin/users", {
+          method: "POST",
+          body: JSON.stringify({
+            username: document.getElementById("new-u-username").value.trim(),
+            full_name: document.getElementById("new-u-fullname").value.trim(),
+            department: dept,
+            roles: roleMap[dept] || ["employee"],
+            password: document.getElementById("new-u-password").value,
+          }),
+        });
+        document.getElementById("create-user-form").reset();
+        showToast("Đã tạo tài khoản mới (yêu cầu đổi mật khẩu ở lần đăng nhập đầu).");
+        await loadAdminUsers();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    // ---------------- Change Password Modal ----------------
+    function openPasswordModal(mandatory = false) {
+      document.getElementById("pw-error").style.display = "none";
+      document.getElementById("change-pw-form").reset();
+      document.getElementById("pw-notice").style.display = mandatory ? "block" : "none";
+      document.getElementById("pw-close-btn").style.display = mandatory ? "none" : "inline-block";
+      document.getElementById("password-modal").style.display = "flex";
+    }
+
+    function closePasswordModal() {
+      document.getElementById("password-modal").style.display = "none";
+    }
+
+    document.getElementById("change-pw-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("pw-error");
+      errBox.style.display = "none";
+      const oldPassword = document.getElementById("old-pw").value;
+      const newPassword = document.getElementById("new-pw").value;
+      const confirmPassword = document.getElementById("confirm-pw").value;
+      if (newPassword !== confirmPassword) {
+        errBox.textContent = "Mật khẩu nhập lại không khớp.";
+        errBox.style.display = "block";
+        return;
+      }
+      try {
+        await apiFetch("/api/auth/change-password", {
+          method: "POST",
+          body: JSON.stringify({ old_password: oldPassword, new_password: newPassword }),
+        });
+        if (currentUser) currentUser.must_change_password = false;
+        closePasswordModal();
+        showToast("Đổi mật khẩu thành công!");
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = "block";
+      }
+    });
+
+    checkLoginMode();
+    initApp();
+  </script>
+</body>
+</html>
